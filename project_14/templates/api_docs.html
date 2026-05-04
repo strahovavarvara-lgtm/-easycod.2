@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Документация API</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .endpoint { background: #f5f5f5; padding: 15px; margin: 10px 0; border-left: 4px solid #007bff; }
+        .method { display: inline-block; padding: 5px 10px; border-radius: 3px; color: white; font-weight: bold; }
+        .get { background: #28a745; }
+        .post { background: #007bff; }
+        .put { background: #ffc107; color: #212529; }
+        .delete { background: #dc3545; }
+        code { background: #e9ecef; padding: 2px 5px; border-radius: 3px; }
+        pre { background: #f8f9fa; padding: 15px; border-radius: 5px; overflow: auto; }
+        .tester { border: 1px solid #ddd; padding: 20px; margin-top: 30px; border-radius: 5px; }
+        .tester input, .tester select, .tester button { margin: 5px; padding: 8px; }
+        .response { background: #1e1e1e; color: #d4d4d4; padding: 15px; border-radius: 5px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <h1>Документация API</h1>
+    <nav>
+        <a href="/">На главную</a> |
+        {% if user_name %}
+            <span>Вы вошли как: <strong>{{ user_name }}</strong></span> |
+            <a href="/logout">Выйти</a>
+        {% else %}
+            <a href="/login/">Вход</a> |
+            <a href="/register/">Регистрация</a>
+        {% endif %}
+    </nav>
+    <hr>
+    <h2>Базовый URL</h2>
+    <p><code>http://ваш-домен/api/v1/</code></p>
+    <h2>Аутентификация</h2>
+    <p>Для создания, обновления и удаления постов требуется токен.</p>
+    <pre>Authorization: Bearer ваш_токен</pre>
+    <h2>Эндпоинты</h2>
+    <div class="endpoint">
+        <h3><span class="method get">GET</span> Получение постов</h3>
+        <p><code>/api/v1/posts</code></p>
+        <p><strong>Параметры (query):</strong></p>
+        <ul>
+            <li><code>page</code> (int) — номер страницы (по умолч. 1)</li>
+            <li><code>per_page</code> (int) — постов на странице (по умолч. 10)</li>
+            <li><code>category_id</code> (int) — фильтр по категории</li>
+            <li><code>sort_by</code> (string) — поле сортировки: <code>created_at</code>, <code>title</code></li>
+            <li><code>order</code> (string) — направление: <code>asc</code>, <code>desc</code></li>
+            <li><code>q</code> (string) — поиск по заголовку и содержанию</li>
+        </ul>
+        <p>Пример: <code>/api/v1/posts?category_id=1&sort_by=title&order=asc&q=python</code></p>
+    </div>
+    <div class="endpoint">
+        <h3><span class="method get">GET</span> Получение одного поста</h3>
+        <p><code>/api/v1/posts/{id}</code></p>
+    </div>
+    <div class="endpoint">
+        <h3><span class="method post">POST</span> Вход в систему</h3>
+        <p><code>/api/v1/login</code></p>
+        <p>Тело запроса (JSON):</p>
+        <pre>{
+    "email": "user@example.com",
+    "password": "password123"
+}</pre>
+    </div>
+    <div class="endpoint">
+        <h3><span class="method post">POST</span> Создание поста (токен)</h3>
+        <p><code>/api/v1/posts</code></p>
+        <p>Тело запроса (JSON):</p>
+        <pre>{
+    "title": "Заголовок",
+    "content": "Содержание...",
+    "category_id": 1
+}</pre>
+    </div>
+    <div class="endpoint">
+        <h3><span class="method put">PUT</span> Обновление поста (токен)</h3>
+        <p><code>/api/v1/posts/{id}</code></p>
+        <p>Тело запроса (JSON):</p>
+        <pre>{
+    "title": "Новый заголовок",
+    "content": "Новое содержание...",
+    "category_id": 2
+}</pre>
+    </div>
+    <div class="endpoint">
+        <h3><span class="method delete">DELETE</span> Удаление поста (админ-токен)</h3>
+        <p><code>/api/v1/posts/{id}</code></p>
+    </div>
+    <div class="endpoint">
+        <h3><span class="method get">GET</span> Категории</h3>
+        <p><code>/api/v1/categories</code></p>
+    </div>
+    <hr>
+    <div class="tester">
+        <h2>🛠 Тестер API</h2>
+        <p>Отправляйте запросы прямо отсюда:</p>
+        <div>
+            <select id="method">
+                <option value="GET">GET</option>
+                <option value="POST">POST</option>
+                <option value="PUT">PUT</option>
+                <option value="DELETE">DELETE</option>
+            </select>
+            <input type="text" id="url" placeholder="/api/v1/posts" size="50" value="/api/v1/posts">
+            <br><br>
+            <label>Токен (Bearer):</label>
+            <input type="text" id="token" placeholder="вставьте токен" size="40">
+            <br><br>
+            <div id="body-container" style="display: none;">
+                <label>Тело запроса (JSON):</label><br>
+                <textarea id="body" rows="6" cols="60"></textarea>
+            </div>
+            <button onclick="sendRequest()">Отправить запрос</button>
+            <button onclick="clearResponse()">Очистить</button>
+        </div>
+        <div class="response" id="response">
+            <pre>Ответ появится здесь...</pre>
+        </div>
+    </div>
+    <script>
+        // Показывать/скрывать поле тела запроса в зависимости от метода
+        document.getElementById('method').addEventListener('change', function() {
+            const method = this.value;
+            const bodyContainer = document.getElementById('body-container');
+            if (method === 'POST' || method === 'PUT') {
+                bodyContainer.style.display = 'block';
+            } else {
+                bodyContainer.style.display = 'none';
+            }
+        });
+        async function sendRequest() {
+            const method = document.getElementById('method').value;
+            let url = document.getElementById('url').value;
+            const token = document.getElementById('token').value;
+            const bodyText = document.getElementById('body').value;
+            const headers = {
+                'Content-Type': 'application/json'
+            };
+            
+            if (token) {
+                headers['Authorization'] = 'Bearer ' + token;
+            }
+            const options = {
+                method: method,
+                headers: headers
+            };
+            if (method === 'POST' || method === 'PUT') {
+                options.body = bodyText;
+            }
+            try {
+                const response = await fetch(url, options);
+                const data = await response.json();
+                document.getElementById('response').innerHTML = 
+                    '<pre>' + JSON.stringify(data, null, 2) + '</pre>';
+            } catch (error) {
+                document.getElementById('response').innerHTML = 
+                    '<pre style="color: red;">Ошибка: ' + error + '</pre>';
+            }
+        }
+        function clearResponse() {
+            document.getElementById('response').innerHTML = '<pre>Ответ появится здесь...</pre>';
+        }
+    </script>
+</body>
+</html>
+
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #dbeafe 100%);
+    min-height: 100vh;
+    color: #0c4a6e;
+    padding: 0;
+    line-height: 1.6;
+}
+
+/* Заголовок */
+h1 {
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: #0369a1;
+    padding: 40px 40px 20px;
+    text-shadow: 1px 1px 2px rgba(14, 165, 233, 0.1);
+}
+
+h1::before {
+    content: "📘 ";
+}
+
+/* Навигация */
+nav {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 0 40px 20px;
+    color: #475569;
+}
+
+nav a {
+    color: #0284c7;
+    text-decoration: none;
+    font-weight: 500;
+    padding: 6px 14px;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+}
+
+nav a:hover {
+    background: rgba(14, 165, 233, 0.1);
+    color: #0ea5e9;
+}
+
+nav span {
+    color: #475569;
+}
+
+nav strong {
+    color: #0369a1;
+}
+
+/* Разделитель */
+hr {
+    border: none;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #7dd3fc, transparent);
+    margin: 20px 40px;
+}
+
+/* Заголовки секций */
+h2 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #075985;
+    margin: 30px 40px 15px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #bae6fd;
+}
+
+h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: #0369a1;
+    margin-bottom: 10px;
+}
+
+/* Параграфы */
+p {
+    padding: 0 40px;
+    color: #475569;
+    margin-bottom: 12px;
+    max-width: 900px;
+}
+
+/* Код в строке */
+code {
+    font-family: 'JetBrains Mono', monospace;
+    background: #e0f2fe;
+    color: #0369a1;
+    padding: 3px 8px;
+    border-radius: 6px;
+    font-size: 0.9em;
+    border: 1px solid #bae6fd;
+}
+
+/* Блоки кода */
+pre {
+    font-family: 'JetBrains Mono', monospace;
+    background: #1e293b;
+    color: #e2e8f0;
+    padding: 20px;
+    border-radius: 12px;
+    margin: 15px 40px;
+    overflow-x: auto;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+    border: 1px solid #334155;
+}
+
+pre code {
+    background: transparent;
+    color: inherit;
+    padding: 0;
+    border: none;
+    font-size: 0.9em;
+}
+
+/* Эндпоинты */
+.endpoint {
+    background: rgba(255, 255, 255, 0.85);
+    backdrop-filter: blur(10px);
+    padding: 25px;
+    margin: 15px 40px;
+    border-radius: 14px;
+    border-left: 5px solid #0ea5e9;
+    box-shadow: 0 4px 15px rgba(14, 165, 233, 0.1);
+    transition: all 0.3s ease;
+}
+
+.endpoint:hover {
+    transform: translateX(5px);
+    box-shadow: 0 6px 20px rgba(14, 165, 233, 0.15);
+}
+
+/* Методы HTTP */
+.method {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 6px;
+    color: white;
+    font-weight: 700;
+    font-size: 0.85rem;
+    margin-right: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.get { background: linear-gradient(135deg, #10b981, #059669); }
+.post { background: linear-gradient(135deg, #0ea5e9, #0284c7); }
+.put { background: linear-gradient(135deg, #f59e0b, #d97706); color: white; }
+.delete { background: linear-gradient(135deg, #ef4444, #dc2626); }
+
+/* Списки в эндпоинтах */
+.endpoint ul {
+    list-style: none;
+    padding: 10px 0;
+}
+
+.endpoint ul li {
+    padding: 6px 0;
+    color: #475569;
+}
+
+.endpoint ul li code {
+    margin-right: 4px;
+}
+
+/* Тестер API */
+.tester {
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(12px);
+    border: 1px solid #bae6fd;
+    padding: 30px;
+    margin: 30px 40px 40px;
+    border-radius: 16px;
+    box-shadow: 0 8px 32px rgba(14, 165, 233, 0.12);
+}
+
+.tester h2 {
+    margin: 0 0 15px 0;
+    padding: 0;
+    border: none;
+}
+
+.tester h2::before {
+    content: "🛠️ ";
+}
+
+.tester p {
+    padding: 0;
+    margin-bottom: 20px;
+}
+
+/* Поля тестера */
+.tester select,
+.tester input[type="text"],
+.tester textarea {
+    padding: 10px 14px;
+    border: 2px solid #bae6fd;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #0c4a6e;
+    font-family: inherit;
+    font-size: 0.95rem;
+    transition: all 0.3s ease;
+    outline: none;
+    margin: 5px;
+}
+
+.tester select:focus,
+.tester input[type="text"]:focus,
+.tester textarea:focus {
+    border-color: #0ea5e9;
+    box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.15);
+}
+
+.tester textarea {
+    font-family: 'JetBrains Mono', monospace;
+    resize: vertical;
+}
+
+.tester label {
+    display: inline-block;
+    color: #075985;
+    font-weight: 600;
+    margin: 10px 5px 5px;
+}
+
+/* Кнопки тестера */
+.tester button {
+    padding: 12px 24px;
+    margin: 10px 5px;
+    border: none;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-family: inherit;
+}
+
+.tester button:first-of-type {
+    background: linear-gradient(135deg, #0ea5e9, #0284c7);
+    color: #ffffff;
+    box-shadow: 0 4px 15px rgba(14, 165, 233, 0.3);
+}
+
+.tester button:first-of-type:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(14, 165, 233, 0.4);
+}
+
+.tester button:last-of-type {
+    background: #f1f5f9;
+    color: #64748b;
+    border: 2px solid #e2e8f0;
+}
+
+.tester button:last-of-type:hover {
+    background: #e2e8f0;
+    color: #475569;
+}
+
+/* Ответ API */
+.response {
+    background: #0f172a;
+    color: #e2e8f0;
+    padding: 20px;
+    border-radius: 12px;
+    margin-top: 20px;
+    border: 1px solid #1e293b;
+    box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.3);
+}
+
+.response pre {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+    border: none;
+    color: #a5f3fc;
+}
+
+/* Адаптивность */
+@media (max-width: 768px) {
+    h1 { font-size: 1.7rem; padding: 30px 20px 15px; }
+    nav, p, pre, .endpoint, .tester, hr { margin-left: 20px; margin-right: 20px; }
+    h2 { margin-left: 20px; margin-right: 20px; }
+    .tester { padding: 20px; }
+    .tester input[type="text"], .tester textarea { width: 100%; margin: 5px 0; }
+}
+</style>

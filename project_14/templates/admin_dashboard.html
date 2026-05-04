@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Админ-панель</title>
+</head>
+<body>
+    <h1>Админ-панель</h1>
+    <p>Вы вошли как: <strong>{{ user_name }}</strong> (Администратор)</p>
+    <nav>
+        <a href="/admin">Главная</a>  
+        <a href="/admin/users">Пользователи</a>  
+        <a href="/admin/posts">Посты</a>  
+        <a href="/">На сайт</a> 
+        <a href="/logout">Выйти</a>
+    </nav>
+    <hr>
+    <h2>Основная статистика</h2>
+    <table border="1" cellpadding="5">
+        <tr>
+            <th>Метрика</th>
+            <th>Значение</th>
+        </tr>
+        <tr>
+            <td>Пользователей</td>
+            <td>{{ stats.user_count }}</td>
+        </tr>
+        <tr>
+            <td>Постов</td>
+            <td>{{ stats.post_count }}</td>
+        </tr>
+        <tr>
+            <td>Категорий</td>
+            <td>{{ stats.category_count }}</td>
+        </tr>
+        <tr>
+            <td>Уведомлений</td>
+            <td>{{ stats.notification_count }}</td>
+        </tr>
+    </table>
+    <h2>Распределение постов по категориям</h2>
+    {% if stats.posts_by_category %}
+    <table border="1" cellpadding="5">
+        <tr>
+            <th>Категория</th>
+            <th>Количество постов</th>
+        </tr>
+        {% for category in stats.posts_by_category %}
+        <tr>
+            <td>{{ category[0] if category[0] else 'Без категории' }}</td>
+            <td>{{ category[1] }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p>Нет данных о категориях.</p>
+    {% endif %}
+    <h2>Активные пользователи (последние 30 дней)</h2>
+    {% if stats.active_users %}
+    <table border="1" cellpadding="5">
+        <tr>
+            <th>Пользователь</th>
+            <th>Количество постов</th>
+        </tr>
+        {% for user in stats.active_users %}
+        <tr>
+            <td>{{ user[0] }}</td>
+            <td>{{ user[1] }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p>Нет активных пользователей за последние 30 дней.</p>
+    {% endif %}
+    
+    <h2>Последние действия</h2>
+    {% if recent_actions %}
+    <ul>
+        {% for action in recent_actions %}
+        <li>
+            <strong>{{ action[2] }}</strong>: {{ action[3] }} 
+            ({{ action[5] }}) <em>— {{ action[6] }}</em>
+        </li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>Нет действий для отображения.</p>
+    {% endif %}
+    
+    <h2>Быстрые ссылки</h2>
+    <ul>
+        <li><a href="/admin/users">Управление пользователями</a></li>
+        <li><a href="/admin/posts">Управление постами</a></li>
+        <li><a href="/">Перейти на сайт</a></li>
+    </ul>
+</body>
+</html>
+
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
+    min-height: 100vh;
+    color: #0c4a6e;
+    padding: 40px 20px;
+    line-height: 1.6;
+}
+
+/* Заголовки */
+h1 {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: #0369a1;
+    margin-bottom: 0.5rem;
+    text-shadow: 1px 1px 2px rgba(14, 165, 233, 0.1);
+}
+
+h2 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #075985;
+    margin-top: 2rem;
+    margin-bottom: 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid #bae6fd;
+}
+
+/* Информация о пользователе */
+p {
+    color: #334155;
+    margin-bottom: 1.5rem;
+}
+
+strong {
+    color: #0369a1;
+}
+
+/* Навигация */
+nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 2rem;
+    padding: 1rem;
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(10px);
+    border-radius: 12px;
+    border: 1px solid #bae6fd;
+}
+
+nav a {
+    padding: 10px 20px;
+    background: linear-gradient(135deg, #0ea5e9, #0284c7);
+    color: #ffffff;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: 500;
+    font-size: 0.95rem;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.25);
+}
+
+nav a:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(14, 165, 233, 0.35);
+    background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+}
+
+/* Разделитель */
+hr {
+    border: none;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #7dd3fc, transparent);
+    margin: 2rem 0;
+}
+
+/* Таблицы */
+table {
+    width: 100%;
+    max-width: 800px;
+    border-collapse: collapse;
+    margin-bottom: 2rem;
+    background: #ffffff;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 15px rgba(14, 165, 233, 0.1);
+    border: none;
+}
+
+th {
+    background: linear-gradient(135deg, #0ea5e9, #0284c7);
+    color: #ffffff;
+    padding: 14px 18px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 0.95rem;
+}
+
+td {
+    padding: 12px 18px;
+    border-bottom: 1px solid #e0f2fe;
+    color: #334155;
+}
+
+tr:hover {
+    background: #f0f9ff;
+}
+
+tr:last-child td {
+    border-bottom: none;
+}
+
+/* Списки */
+ul {
+    list-style: none;
+    max-width: 800px;
+    margin-bottom: 2rem;
+}
+
+ul li {
+    background: #ffffff;
+    padding: 14px 18px;
+    margin-bottom: 8px;
+    border-radius: 10px;
+    border-left: 4px solid #0ea5e9;
+    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.08);
+    transition: all 0.2s ease;
+}
+
+ul li:hover {
+    transform: translateX(4px);
+    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.15);
+}
+
+ul li strong {
+    color: #0284c7;
+}
+
+ul li em {
+    color: #64748b;
+    font-style: italic;
+}
+
+/* Быстрые ссылки */
+ul li a {
+    color: #0284c7;
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.2s ease;
+}
+
+ul li a:hover {
+    color: #0ea5e9;
+    text-decoration: underline;
+}
+
+/* Адаптивность */
+@media (max-width: 768px) {
+    body { padding: 20px 15px; }
+    h1 { font-size: 1.8rem; }
+    h2 { font-size: 1.2rem; }
+    nav { flex-direction: column; }
+    nav a { text-align: center; }
+    table { font-size: 0.9rem; }
+    th, td { padding: 10px 12px; }
+}
+</style>

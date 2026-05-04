@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Категория: {{ category[1] }}</title>
+</head>
+<body>
+    <h1>Категория: {{ category[1] }}</h1>
+    
+    {% if category[2] %}
+        <p>{{ category[2] }}</p>
+    {% endif %}
+    
+    <a href="/">На главную</a>
+    
+    <h2>Посты в этой категории:</h2>
+    
+    {% if posts %}
+        <ul>
+            {% for post in posts %}
+                <li>
+                    <h3>{{ post[1] }}</h3>
+                    <p>{{ post[2][:200] }}{% if post[2]|length > 200 %}...{% endif %}</p>
+                    <p><em>Автор: {{ post[6] }} | Создан: {{ post[5] }}</em></p>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>В этой категории пока нет постов.</p>
+    {% endif %}
+</body>
+</html>
+
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #dbeafe 100%);
+    min-height: 100vh;
+    color: #0c4a6e;
+    padding: 0;
+    line-height: 1.6;
+}
+
+/* Шапка категории */
+h1 {
+    font-size: 2.2rem;
+    font-weight: 700;
+    color: #0369a1;
+    padding: 40px 40px 10px;
+    text-shadow: 1px 1px 2px rgba(14, 165, 233, 0.1);
+}
+
+h1::before {
+    content: "📁 ";
+}
+
+/* Описание категории */
+p {
+    padding: 0 40px;
+    color: #475569;
+    margin-bottom: 8px;
+    font-size: 1rem;
+    max-width: 800px;
+}
+
+/* Ссылка на главную */
+a[href="/"] {
+    display: inline-block;
+    margin: 15px 40px 25px;
+    padding: 10px 24px;
+    background: linear-gradient(135deg, #0ea5e9, #0284c7);
+    color: #ffffff;
+    text-decoration: none;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(14, 165, 233, 0.3);
+}
+
+a[href="/"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(14, 165, 233, 0.4);
+    background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+}
+
+/* Заголовок постов */
+h2 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: #075985;
+    margin: 30px 40px 20px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #bae6fd;
+}
+
+/* Список постов */
+ul {
+    list-style: none;
+    padding: 0 40px;
+    max-width: 900px;
+    display: grid;
+    gap: 16px;
+}
+
+ul li {
+    background: rgba(255, 255, 255, 0.9);
+    padding: 24px;
+    border-radius: 14px;
+    border: 1px solid #e0f2fe;
+    box-shadow: 0 4px 15px rgba(14, 165, 233, 0.08);
+    transition: all 0.3s ease;
+}
+
+ul li:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(14, 165, 233, 0.15);
+    border-color: #7dd3fc;
+}
+
+/* Заголовок поста */
+ul li h3 {
+    font-size: 1.25rem;
+    color: #0369a1;
+    margin-bottom: 12px;
+}
+
+/* Текст поста */
+ul li p {
+    padding: 0;
+    color: #475569;
+    margin-bottom: 10px;
+    line-height: 1.7;
+}
+
+/* Мета-информация */
+ul li p em {
+    color: #64748b;
+    font-size: 0.9rem;
+}
+
+/* Пустое состояние */
+p:last-of-type {
+    padding: 0 40px;
+    color: #94a3b8;
+    font-style: italic;
+    margin-top: 10px;
+}
+
+/* Адаптивность */
+@media (max-width: 768px) {
+    h1 { 
+        font-size: 1.7rem; 
+        padding: 30px 20px 10px; 
+    }
+    p, a[href="/"], h2, ul {
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+    a[href="/"] { margin: 10px 20px 20px; }
+    ul li { padding: 18px; }
+}
+</style>

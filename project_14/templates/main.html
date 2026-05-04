@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Главная страница</title>
+</head>
+<body>
+    <div class="header">
+        <h1>Главная</h1>
+        
+        <!-- Форма поиска -->
+        <div class="search-form">
+            <form action="/search" method="GET">
+                <input type="text" name="q" placeholder="Поиск постов..." 
+                       value="{{ search_query if search_query else '' }}">
+                <button type="submit">Найти</button>
+            </form>
+        </div>
+        
+        <div class="auth-section">
+            {% if user_name %}
+                <p>Вы вошли как: <strong>{{ user_name }}</strong></p>
+                <a href="/logout">Выйти</a>
+                <a href="{{ url_for('user_page', user_id=session['user_id']) }}">Мой профиль</a>
+                 <a href="/api/docs">Документация API</a>
+            {% else %}
+                <a href="{{ url_for('register') }}">Регистрация</a>
+                <a href="{{ url_for('login') }}">Вход</a>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if user_name %}
+        <div class="user-actions">
+            <a href="{{ url_for('add_post') }}"><button>Новый пост</button></a>
+        </div>
+    {% endif %}
+
+    <h2>Все посты:</h2>
+    
+    <div id="posts-container">
+        <!-- Посты будут загружаться сюда через AJAX -->
+        <ul>
+            {% for post in posts %}
+                <li>
+                    <h3>{{ post[1] }}</h3>
+                    <p>{{ post[2][:200] }}{% if post[2]|length > 200 %}...{% endif %}</p>
+                    <p><em>Автор: {{ post[6] }} | 
+                       Категория: <a href="/category/{{ post[4] }}">{{ post[7] if post[7] else 'Без категории' }}</a> | 
+                       Создан: {{ post[5] }}</em></p>
+                </li>
+            {% endfor %}
+        </ul>
+    </div>
+    <div id="pagination">
+        <!-- Пагинация будет обновляться через AJAX -->
+        {% if total_pages > 1 %}
+        <div class="pagination">
+            {% if current_page > 1 %}
+                <a href="/?page={{ current_page - 1 }}">Предыдущая</a>
+            {% endif %}
+            
+            <span>Страница {{ current_page }} из {{ total_pages }}</span>
+            
+            {% if current_page < total_pages %}
+                <a href="/?page={{ current_page + 1 }}">Следующая</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+
+    <h3>Все пользователи:</h3>
+    {% if users %}
+        <ul>
+            {% for user in users %}
+                <li>
+                    <a href="{{ url_for('user_page', user_id=user[0]) }}">
+                        {{ user[1] }}
+                    </a>
+                    {% if user[4] %}
+                        <small>(последний вход: {{ user[4] }})</small>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>Пользователей пока нет. <a href="{{ url_for('register') }}">Зарегистрируйтесь первым!</a></p>
+    {% endif %}
+
+    <script>
+    // Функция для загрузки постов через AJAX
+    function loadPosts(page = 1) {
+        // Показываем индикатор загрузки
+        document.getElementById('posts-container').innerHTML = '<p>Загрузка...</p>';      
+        // Отправляем AJAX-запрос
+        fetch(`/api/posts?page=${page}`)
+            .then(response => response.json())
+            .then(data => {
+                // Очищаем контейнер
+                const container = document.getElementById('posts-container');
+                container.innerHTML = '';
+                // Создаем список
+                const ul = document.createElement('ul');                
+                // Добавляем посты
+                data.posts.forEach(post => {
+                    const postElement = document.createElement('li');
+                    postElement.innerHTML = `
+                        <h3>${post.title}</h3>
+                        <p>${post.content}</p>
+                        <p><em>Автор: ${post.author} | 
+                           Категория: <a href="/category/${post.category_id}">${post.category}</a> | 
+                           Создан: ${post.created_at}</em></p>
+                    `;
+                    ul.appendChild(postElement);
+                });
+                container.appendChild(ul);                
+                // Обновляем пагинацию
+                updatePagination(data.page, data.total_pages);
+            })
+            .catch(error => {
+                console.error('Ошибка загрузки постов:', error);
+                document.getElementById('posts-container').innerHTML = '<p>Ошибка загрузки постов</p>';
+            });
+    }
+
+    // Функция для обновления пагинации
+    function updatePagination(currentPage, totalPages) {
+        const pagination = document.getElementById('pagination');
+        if (!pagination) return;
+        let html = '';
+        if (currentPage > 1) {
+            html += `<a href="#" onclick="loadPosts(${currentPage - 1}); return false;">Предыдущая</a> `;
+        }
+        html += `<span>Страница ${currentPage} из ${totalPages}</span>`;
+        if (currentPage < totalPages) {
+            html += ` <a href="#" onclick="loadPosts(${currentPage + 1}); return false;">Следующая</a>`;
+        }  
+        pagination.innerHTML = html;    
+        // Обновляем URL в браузере без перезагрузки страницы
+        const newUrl = window.location.pathname + `?page=${currentPage}`;
+        window.history.pushState({page: currentPage}, '', newUrl);
+    }
+
+    // Обработчик кнопок назад/вперед в браузере
+    window.addEventListener('popstate', function(event) {
+        if (event.state && event.state.page) {
+            loadPosts(event.state.page);
+        }
+    });
+
+    // Загружаем посты при загрузке страницы
+    document.addEventListener('DOMContentLoaded', function() {
+        // Проверяем, есть ли параметр page в URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const page = urlParams.get('page') || 1;
+        // Если есть кэшированные данные на сервере, используем AJAX
+        if (parseInt(page) > 1) {
+            loadPosts(page);
+        }
+    });
+    </script>
+</body>
+</html>
+
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #dbeafe 100%);
+    min-height: 100vh;
+    color: #0c4a6e;
+    padding: 0;
+    line-height: 1.6;
+}
+
+/* Шапка */
+.header {
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid #bae6fd;
+    padding: 25px 40px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 20px rgba(14, 165, 233, 0.08);
+}
+
+.header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #0369a1;
+    text-shadow: 1px 1px 2px rgba(14, 165, 233, 0.1);
+}
+
+/* Форма поиска */
+.search-form form {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+.search-form input[type="text"] {
+    padding: 10px 18px;
+    border: 2px solid #bae6fd;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #0c4a6e;
+    font-family: inherit;
+    font-size: 0.95rem;
+    width: 280px;
+    transition: all 0.3s ease;
+    outline: none;
+}
+
+.search-form input[type="text"]:focus {
+    border-color: #0ea5e9;
+    box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.15);
+}
+
+.search-form input[type="text"]::placeholder {
+    color: #94a3b8;
+}
+
+.search-form button {
+    padding: 10px 22px;
+    background: linear-gradient(135deg, #0ea5e9, #0284c7);
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 10px rgba(14, 165, 233, 0.25);
+}
+
+.search-form button:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 15px rgba(14, 165, 233, 0.35);
+}
+
+/* Секция авторизации */
+.auth-section {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.auth-section p {
+    color: #475569;
+    font-size: 0.95rem;
+    margin: 0;
+}
+
+.auth-section a {
+    padding: 8px 18px;
+    background: linear-gradient(135deg, #0ea5e9, #0284c7);
+    color: #ffffff;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: 500;
+    font-size: 0.9rem;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.2);
+}
+
+.auth-section a:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+    background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+}
+
+/* Кнопка нового поста */
+.user-actions {
+    padding: 25px 40px;
+}
+
+.user-actions button {
+    padding: 12px 28px;
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+}
+
+.user-actions button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+}
+
+/* Заголовки секций */
+h2, h3 {
+    font-size: 1.6rem;
+    font-weight: 600;
+    color: #075985;
+    margin: 30px 40px 20px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #bae6fd;
+}
+
+h3 {
+    font-size: 1.3rem;
+    margin-top: 40px;
+}
+
+/* Контейнер постов */
+#posts-container {
+    padding: 0 40px;
+}
+
+#posts-container ul {
+    list-style: none;
+    display: grid;
+    gap: 20px;
+}
+
+#posts-container li {
+    background: rgba(255, 255, 255, 0.9);
+    padding: 25px;
+    border-radius: 14px;
+    border: 1px solid #e0f2fe;
+    box-shadow: 0 4px 15px rgba(14, 165, 233, 0.08);
+    transition: all 0.3s ease;
+}
+
+#posts-container li:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 25px rgba(14, 165, 233, 0.15);
+    border-color: #7dd3fc;
+}
+
+#posts-container h3 {
+    font-size: 1.3rem;
+    color: #0369a1;
+    margin: 0 0 12px 0;
+    border: none;
+    padding: 0;
+}
+
+#posts-container p {
+    color: #475569;
+    margin-bottom: 10px;
+    line-height: 1.7;
+}
+
+#posts-container p em {
+    color: #64748b;
+    font-size: 0.9rem;
+}
+
+#posts-container a {
+    color: #0284c7;
+    text-decoration: none;
+    font-weight: 500;
+    transition: color 0.2s ease;
+}
+
+#posts-container a:hover {
+    color: #0ea5e9;
+    text-decoration: underline;
+}
+
+/* Индикатор загрузки */
+#posts-container > p {
+    text-align: center;
+    padding: 40px;
+    color: #64748b;
+    font-size: 1.1rem;
+}
+
+/* Пагинация */
+#pagination, .pagination {
+    padding: 20px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 15px;
+}
+
+#pagination a, .pagination a {
+    padding: 10px 20px;
+    background: linear-gradient(135deg, #0ea5e9, #0284c7);
+    color: #ffffff;
+    text-decoration: none;
+    border-radius: 8px;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    box-shadow: 0 2px 10px rgba(14, 165, 233, 0.2);
+}
+
+#pagination a:hover, .pagination a:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 15px rgba(14, 165, 233, 0.3);
+}
+
+#pagination span, .pagination span {
+    color: #475569;
+    font-weight: 500;
+}
+
+/* Список пользователей */
+body > ul {
+    list-style: none;
+    padding: 0 40px;
+    max-width: 600px;
+}
+
+body > ul li {
+    background: rgba(255, 255, 255, 0.9);
+    padding: 14px 20px;
+    margin-bottom: 10px;
+    border-radius: 10px;
+    border-left: 4px solid #0ea5e9;
+    box-shadow: 0 2px 8px rgba(14, 165, 233, 0.08);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: all 0.2s ease;
+}
+
+body > ul li:hover {
+    transform: translateX(4px);
+    box-shadow: 0 4px 12px rgba(14, 165, 233, 0.12);
+}
+
+body > ul li a {
+    color: #0284c7;
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.2s ease;
+}
+
+body > ul li a:hover {
+    color: #0ea5e9;
+}
+
+body > ul li small {
+    color: #94a3b8;
+    font-size: 0.85rem;
+}
+
+/* Сообщение об отсутствии пользователей */
+body > p {
+    padding: 0 40px;
+    color: #64748b;
+}
+
+body > p a {
+    color: #0284c7;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+body > p a:hover {
+    text-decoration: underline;
+}
+
+/* Адаптивность */
+@media (max-width: 768px) {
+    .header {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 20px;
+    }
+    
+    .search-form input[type="text"] {
+        width: 100%;
+    }
+    
+    .search-form form {
+        flex-direction: column;
+    }
+    
+    .auth-section {
+        justify-content: center;
+    }
+    
+    h2, h3 {
+        margin: 20px;
+    }
+    
+    #posts-container,
+    #pagination,
+    body > ul,
+    body > p,
+    .user-actions {
+        padding: 0 20px;
+    }
+}
+</style>

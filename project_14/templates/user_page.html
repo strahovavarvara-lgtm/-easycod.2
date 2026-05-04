@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Страница пользователя</title>
+</head>
+<body>
+    <h1>Профиль пользователя: {{ user[1] }}</h1>
+    <p>Email: {{ user[2] }}</p>
+    
+    {% if user[4] %}
+        <p>Последний вход: {{ user[4] }}</p>
+    {% endif %}
+    
+    <div class="actions">
+        <a href="{{ url_for('add_post') }}"><button>Новый пост</button></a>
+        <a href="/logout"><button>Выйти</button></a>
+    </div>
+
+    <h2>Посты пользователя:</h2>
+    {% if posts %}
+        <ul>
+            {% for post in posts %}
+                <li>
+                    <h3>{{ post[1] }}</h3>
+                    <p>{{ post[2] }}</p>
+                    <small>Создан: {{ post[4] }}</small>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>У пользователя пока нет постов.</p>
+    {% endif %}
+
+    <h2>История уведомлений:</h2>
+    {% if notifications %}
+        <ul>
+            {% for note in notifications %}
+                <li>
+                    <strong>{{ note[2] }}</strong>: {{ note[3] }} 
+                    <em>({{ note[4] }})</em>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>Нет уведомлений.</p>
+    {% endif %}
+
+    <a href="/">На главную</a>
+</body>
+</html>
+
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 50%, #dbeafe 100%);
+    min-height: 100vh;
+    color: #0c4a6e;
+    padding: 0;
+    line-height: 1.6;
+}
+
+/* Шапка профиля */
+h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #0369a1;
+    padding: 40px 40px 10px;
+    text-shadow: 1px 1px 2px rgba(14, 165, 233, 0.1);
+}
+
+h1::before {
+    content: "👤 ";
+}
+
+/* Информация о пользователе */
+p {
+    padding: 0 40px;
+    color: #475569;
+    margin-bottom: 8px;
+    font-size: 0.95rem;
+}
+
+p strong, p em {
+    color: #075985;
+}
+
+/* Кнопки действий */
+.actions {
+    display: flex;
+    gap: 12px;
+    padding: 20px 40px;
+    flex-wrap: wrap;
+}
+
+.actions a {
+    text-decoration: none;
+}
+
+.actions button {
+    padding: 12px 24px;
+    border: none;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-family: inherit;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.actions a:first-child button {
+    background: linear-gradient(135deg, #10b981, #059669);
+    color: #ffffff;
+    box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3);
+}
+
+.actions a:first-child button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+    background: linear-gradient(135deg, #34d399, #10b981);
+}
+
+.actions a:last-child button {
+    background: linear-gradient(135deg, #ef4444, #dc2626);
+    color: #ffffff;
+    box-shadow: 0 4px 15px rgba(239, 68, 68, 0.3);
+}
+
+.actions a:last-child button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
+    background: linear-gradient(135deg, #f87171, #ef4444);
+}
+
+/* Заголовки секций */
+h2 {
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: #075985;
+    margin: 30px 40px 15px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #bae6fd;
+}
+
+/* Списки постов и уведомлений */
+ul {
+    list-style: none;
+    padding: 0 40px;
+    max-width: 900px;
+}
+
+ul li {
+    background: rgba(255, 255, 255, 0.9);
+    padding: 20px;
+    margin-bottom: 12px;
+    border-radius: 14px;
+    border: 1px solid #e0f2fe;
+    box-shadow: 0 4px 15px rgba(14, 165, 233, 0.08);
+    transition: all 0.3s ease;
+}
+
+ul li:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(14, 165, 233, 0.15);
+    border-color: #7dd3fc;
+}
+
+/* Заголовки постов */
+ul li h3 {
+    font-size: 1.2rem;
+    color: #0369a1;
+    margin-bottom: 10px;
+}
+
+/* Текст поста */
+ul li p {
+    padding: 0;
+    color: #475569;
+    margin-bottom: 10px;
+    line-height: 1.7;
+}
+
+/* Дата создания */
+ul li small {
+    color: #94a3b8;
+    font-size: 0.85rem;
+}
+
+/* Уведомления */
+ul li strong {
+    color: #0284c7;
+}
+
+ul li em {
+    color: #94a3b8;
+    font-style: italic;
+    font-size: 0.9rem;
+}
+
+/* Пустые состояния */
+p:only-of-type,
+p:last-of-type {
+    padding: 0 40px;
+    color: #64748b;
+    font-style: italic;
+}
+
+/* Ссылка на главную */
+a[href="/"] {
+    display: inline-block;
+    margin: 30px 40px 40px;
+    padding: 12px 28px;
+    background: linear-gradient(135deg, #0ea5e9, #0284c7);
+    color: #ffffff;
+    text-decoration: none;
+    border-radius: 10px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 15px rgba(14, 165, 233, 0.3);
+}
+
+a[href="/"]:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(14, 165, 233, 0.4);
+    background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+}
+
+/* Адаптивность */
+@media (max-width: 768px) {
+    h1 { font-size: 1.6rem; padding: 30px 20px 10px; }
+    p, .actions, h2, ul, a[href="/"] {
+        padding-left: 20px;
+        padding-right: 20px;
+    }
+    .actions { flex-direction: column; }
+    .actions a { width: 100%; }
+    .actions button { width: 100%; }
+    ul li { padding: 15px; }
+}
+</style>
